@@ -13,14 +13,15 @@ int main(int argc, char* argv[]) {
 
     // Opening files
     std::ifstream file(argv[1], std::ios::binary);
-    std::ofstream bin(argv[2], std::ios::binary);
-    std::ofstream csv(argv[3]);
 
     // Handles error if the file cannot be opened
     if (!file) {
         std::cerr << "Error opening file "<< argv[1] << std::endl;
         return 1;
     }
+
+    std::ofstream bin(argv[2], std::ios::binary);
+    std::ofstream csv(argv[3]);
     if (!bin) {
         std::cerr << "Error opening file "<< argv[2] << std::endl;
         return 1;
@@ -30,12 +31,19 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    // CSV Header
+    csv << "line,message_type,stock_locate,tracking_number,"
+        << "timestamp,order_reference,buy_sell_indicator,"
+        << "shares,stock,price,executed_shares,match_number,canceled"
+        << std::endl;
+    
+
     // Buffer to hold bytes read from the file. Big enough for any message.
     uint8_t buf[64];
 
-
     size_t n_messages   = 0;
     size_t n_skipped    = 0;
+    size_t n_tot        = 0;
     uint16_t msg_len    = 0;
     
 
@@ -88,7 +96,22 @@ int main(int argc, char* argv[]) {
                 bin.write(reinterpret_cast<const char*>(buf), msg_len);               
 
                 // Write CSV
-            }
+                /* Start counting from 1 so number of message
+                lines up to line of the file*/
+                n_tot++;
+
+                /*Bear in mind in csv we write strings*/
+                csv << n_tot   << ','
+                    << unsigned(m.message_type) << ',' << m.stock_locate       << ','
+                    << m.tracking_number << ',' << m.timestamp          << ','
+                    << m.order_reference << ',' << unsigned(m.buy_sell_indicator) << ','
+                    << m.shares          << ',' << m.stock              << ','
+                    << m.price           << ',' << m.executed_shares    << ','
+                    << m.match_number    << ',' << m.canceled           << '\n';
+                
+                
+            }   
+
         }else{
             n_skipped++;
         }
@@ -100,9 +123,16 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    csv.close();
+    if(!csv) {
+        std::cerr<<"CSV file write failed"<<std::endl;
+        return 1;
+    }
 
-    std::cout   << "Parsed " << n_messages << " messages.\n" 
+
+    std::cout   << "Parsed "  << n_messages << " messages.\n" 
                 << "Skipped " << n_skipped  << " messages.\n"
+                << "TOT "     << n_tot      << " messages.\n"
                 << std::endl;
     return 0;
 
