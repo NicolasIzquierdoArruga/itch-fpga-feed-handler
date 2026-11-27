@@ -6,6 +6,9 @@
 #include <fstream>
 #include <iostream>
 
+// Computed stock
+inline constexpr uint16_t TOT_LOCATE = 7876;   // TOT, from its Stock Directory (R) message
+
 // Byte offsets from the start of the message (the type byte is offset 0),
 // as given in the "Offset" column of the ITCH 5.0 spec. The 2-byte file
 // length prefix is not part of the message and is not counted here.
@@ -82,6 +85,11 @@ inline uint64_t read_be48(const uint8_t* p) {
 inline uint64_t read_be64(const uint8_t* p) {
     return (uint64_t(p[0]) << 56) | (uint64_t(p[1]) << 48) | (uint64_t(p[2]) << 40) | (uint64_t(p[3]) << 32) |
            (uint64_t(p[4]) << 24) | (uint64_t(p[5]) << 16) | (uint64_t(p[6]) << 8) | uint64_t(p[7]);
+}
+
+inline void write_be16(uint8_t* p, uint16_t v) {
+    p[0] = uint8_t((v >>  8) & 0xFF);
+    p[1] = uint8_t(v         & 0xFF);
 }
 
 bool read_and_check(std::ifstream& file, uint8_t* buf, size_t size);
