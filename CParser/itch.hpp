@@ -4,56 +4,62 @@
 #include <cstdint>    // uint8_t
 #include <istream>    // std::istream 
 #include <fstream>
+#include <iostream>
 
+// Byte offsets from the start of the message (the type byte is offset 0),
+// as given in the "Offset" column of the ITCH 5.0 spec. The 2-byte file
+// length prefix is not part of the message and is not counted here.
 namespace itch {
-    // Common header: same position in every message.
-    inline constexpr size_t LEN_TYPE      = 1;
-    inline constexpr size_t LEN_LOCATE    = 2;
-    inline constexpr size_t LEN_TRACKING  = 2;
-    inline constexpr size_t LEN_TIMESTAMP = 6;
-    inline constexpr size_t LEN_ORDER_REF = 8;   // same in A, E, X, D
+    // Common header: same offsets in A, E, X and D (spec 1.3.1, 1.4.1, 1.4.3, 1.4.4).
+    inline constexpr size_t OFF_TYPE      = 0;   // 1 byte
+    inline constexpr size_t OFF_LOCATE    = 1;   // 2 bytes
+    inline constexpr size_t OFF_TRACKING  = 3;   // 2 bytes
+    inline constexpr size_t OFF_TIMESTAMP = 5;   // 6 bytes
+    inline constexpr size_t OFF_ORDER_REF = 11;  // 8 bytes
 
-    namespace add {          // 'A'
-        inline constexpr char TYPE = 'A';
+    namespace add {          // 'A', spec 1.3.1
+        inline constexpr uint8_t  TYPE       = 'A';
         inline constexpr uint16_t LEN        = 36;
-        inline constexpr size_t   LEN_SIDE   = 1;
-        inline constexpr size_t   LEN_SHARES = 4;
-        inline constexpr size_t   LEN_STOCK  = 8;
-        inline constexpr size_t   LEN_PRICE  = 4;
+        inline constexpr size_t   OFF_SIDE   = 19;  // 1 byte
+        inline constexpr size_t   OFF_SHARES = 20;  // 4 bytes
+        inline constexpr size_t   OFF_STOCK  = 24;  // 8 bytes
+        inline constexpr size_t   OFF_PRICE  = 32;  // 4 bytes
     }
 
-    namespace exe {          // 'E'
-        inline constexpr char TYPE = 'E';
+    namespace exe {          // 'E', spec 1.4.1
+        inline constexpr uint8_t  TYPE          = 'E';
         inline constexpr uint16_t LEN           = 31;
-        inline constexpr size_t   LEN_EXSHARES  = 4;
-        inline constexpr size_t   LEN_MATCHN    = 8;
-    }   
+        inline constexpr size_t   OFF_EXSHARES  = 19;  // 4 bytes
+        inline constexpr size_t   OFF_MATCHN    = 23;  // 8 bytes
+    }
 
-    namespace can {          // 'X'
-        inline constexpr char TYPE = 'X';
+    namespace can {          // 'X', spec 1.4.3
+        inline constexpr uint8_t  TYPE          = 'X';
         inline constexpr uint16_t LEN           = 23;
-        inline constexpr size_t   LEN_CANCEL    = 4;
-    }   
+        inline constexpr size_t   OFF_CANCEL    = 19;  // 4 bytes
+    }
 
-    // Deleted messages don't have special fields
-    namespace del {          // 'D'
-        inline constexpr char TYPE = 'D';
-        inline constexpr uint16_t LEN = 19;
+    // Delete has only the common header fields
+    namespace del {          // 'D', spec 1.4.4
+        inline constexpr uint8_t     TYPE = 'D';
+        inline constexpr uint16_t LEN  = 19;
     }
 }
 
 // Struct for decoded ITCH messages
 struct ItchMessage {
-    char message_type           = 0;
+    uint8_t message_type        = 0;
     uint16_t stock_locate       = 0;
     uint16_t tracking_number    = 0;
-    uint64_t timestamp          = 0;
+    uint64_t timestamp          = 0; // timestamp is 6 bytes long, uint48_t doesn't exist
     uint64_t order_reference    = 0;
-    char buy_sell_indicator     = 0; // 'B' for buy, 'S' for sell
+    uint8_t buy_sell_indicator  = 0; // 'B' for buy, 'S' for sell
     uint32_t shares             = 0;
-    char stock[9]               ={}; // 8 characters + null terminator
+    uint64_t stock              = 0; // 8 characters = 64 bits
     uint32_t price              = 0;
+    uint32_t executed_shares    = 0;
     uint64_t match_number       = 0;
+    uint32_t canceled           = 0;
 };
 
 // 2 bytes, big-endian
@@ -79,3 +85,6 @@ inline uint64_t read_be64(const uint8_t* p) {
 }
 
 bool read_and_check(std::ifstream& file, uint8_t* buf, size_t size);
+
+bool decode(const uint8_t* buf, uint16_t len, ItchMessage& out);
+
