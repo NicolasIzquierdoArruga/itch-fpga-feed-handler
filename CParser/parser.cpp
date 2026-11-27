@@ -3,19 +3,30 @@
 #include <iostream>
 #include "itch.hpp"
 
+
 int main(int argc, char* argv[]) {
 
-    if (argc != 2) {
-        std::cerr << "usage: " << argv[0] << " <itch_file>" << std::endl;
+    if (argc != 4) {
+        std::cerr << "usage: " << argv[0] << " <itch_file> <bin_file_out> <csv_file_out>" << std::endl;
         return 1;
     }
 
-    // Converts the file into an object
+    // Opening files
     std::ifstream file(argv[1], std::ios::binary);
+    std::ofstream bin(argv[2], std::ios::binary);
+    std::ofstream csv(argv[3]);
 
     // Handles error if the file cannot be opened
     if (!file) {
         std::cerr << "Error opening file "<< argv[1] << std::endl;
+        return 1;
+    }
+    if (!bin) {
+        std::cerr << "Error opening file "<< argv[2] << std::endl;
+        return 1;
+    }
+    if (!csv) {
+        std::cerr << "Error opening file "<< argv[3] << std::endl;
         return 1;
     }
 
@@ -62,9 +73,31 @@ int main(int argc, char* argv[]) {
 
         if (decode(buf,msg_len, m)){
             n_messages++;
+
+            // Right now stock to be decoded is hardcoded
+            if (m.stock_locate == TOT_LOCATE){ // stock 'TOT' = locate 7876
+
+                // Write bin
+                uint8_t pre[2];
+
+                /* Message length is no longer in the buffer
+                so we must take it from msg_len and 
+                convert it to be_16 */
+                write_be16(pre, msg_len);
+                bin.write(reinterpret_cast<const char*>(pre), 2); 
+                bin.write(reinterpret_cast<const char*>(buf), msg_len);               
+
+                // Write CSV
+            }
         }else{
             n_skipped++;
         }
+    }
+
+    bin.close();
+    if(!bin) {
+        std::cerr<<"Binary file write failed"<<std::endl;
+        return 1;
     }
 
 
