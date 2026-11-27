@@ -83,3 +83,35 @@ CParser/   C++ reference parser (itch.hpp: offsets, struct and helpers; itch.cpp
 files/     Golden test vectors for TOT
 docs/      Nasdaq TotalView-ITCH 5.0 specification
 ```
+
+## AI usage
+
+This project is a learning exercise, and I need to be able to explain every line of it.
+I use an AI assistant (Claude Code) as a **mentor and reviewer, not as a code generator**.
+
+**What the AI does**
+- **Explains design reasoning before I write code:** for example, why to read a whole
+  message before decoding, or why to validate a message before reading its fields.
+- **Explains C++ features by comparison with C**, which I know better: references,
+  `constexpr`, function overloading, `std::array`, streams.
+- **Reviews the code I write**, looking for the problems an interviewer would catch:
+  buffer overruns, undefined behaviour, signed/unsigned and endianness mistakes, and
+  copy-paste errors.
+- **Runs checks during reviews:** builds with extra warnings, sanitizer runs, small
+  throwaway test harnesses, and hand-checks of decoded fields against hex dumps.
+- **Writes small boilerplate and documentation** when I ask: for example, converting the
+  constants in `itch.hpp` from field lengths to field offsets (checked against the
+  spec's tables), and drafting this README.
+
+**What I do**
+- I write all of the parsing logic (`decode`, the read loop, the filtering and the
+  output files) and all of the hardware logic.
+- I decide on the design and fix the bugs the reviews find.
+
+**Ground rules**
+- The Nasdaq ITCH 5.0 specification in `docs/` is the only authority for field offsets,
+  sizes and endianness. Nothing is taken from the AI's memory.
+- No AI-generated parsing or HDL logic is committed.
+- Every result is checked against real data. The golden vectors are verified by message
+  counts, a round trip through the parser and hand-decoded hex dumps, not by trusting
+  either my code or the AI.
