@@ -1,7 +1,7 @@
 # Hardware-accelerated ITCH 5.0 market data feed handler
 
 A market data feed handler that decodes real Nasdaq TotalView-ITCH 5.0 messages in
-hardware (VHDL and SystemVerilog). It is verified bit-exactly against a C++ reference
+hardware (SystemVerilog, then VHDL). It is verified bit-exactly against a C++ reference
 model, and its latency is measured in clock cycles per message.
 
 > **Status: work in progress.** Step 1 (the C++ reference parser and the golden test
@@ -12,11 +12,11 @@ model, and its latency is measured in clock cycles per message.
 | # | Step | Status |
 |---|------|--------|
 | 1 | C++ ITCH 5.0 parser for Add Order (A), Order Executed (E), Order Cancel (X) and Order Delete (D); golden test vectors for one symbol | ✅ Done |
-| 2 | HDL parser: 8-bit data + valid byte stream in, decoded fields + valid pulse out (VHDL with GHDL, then SystemVerilog with Verilator) | ⏳ Next |
+| 2 | HDL parser in SystemVerilog: 8-bit data + valid byte stream in, decoded fields + valid pulse out, simulated with Verilator | ⏳ Next |
 | 3 | cocotb testbench streaming the real messages and comparing them bit-exactly against the C++ golden output | Planned |
 | 4 | Documentation: block diagram, test instructions, cycles-per-message figure | Planned |
-| 5 | Port to the second HDL with the same ports and the same testbench | Planned |
-| 6 | Extensions: top-of-book tracker, Vivado synthesis (Fmax, resources), C++ latency percentiles, Eurex EOBI, physical board, Ethernet/UDP input | Later |
+| 5 | Port to VHDL (GHDL) with the same ports and the same testbench | Planned |
+| 6 | Extensions: top-of-book tracker; Vivado synthesis (Fmax, resources), scripted in non-project mode with a version-controlled `build.tcl` and `.xdc` constraints so the results are reproducible; C++ latency percentiles; Eurex EOBI; physical board; Ethernet/UDP input | Later |
 
 ## Step 1: C++ reference parser
 
@@ -27,7 +27,7 @@ model, and its latency is measured in clock cycles per message.
   benchmarks.
 - **The spec is the only source for offsets.** Every field offset and message length is a
   named `constexpr` in `CParser/itch.hpp`, checked against the ITCH 5.0 specification in
-  `docs/`. The same names will be mirrored in the VHDL package.
+  `docs/`. The same names will be mirrored in the HDL packages.
 - **Explicit big-endian loads.** Fields are read with shift-based helpers
   (`read_be16/32/48/64`) on `const uint8_t*`. The code never casts the buffer onto a packed
   struct, so there are no alignment, padding or host-endianness assumptions.
