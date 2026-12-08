@@ -5,14 +5,15 @@ hardware (SystemVerilog, then VHDL). It is verified bit-exactly against a C++ re
 model, and its latency is measured in clock cycles per message.
 
 > **Status: work in progress.** Step 1 (the C++ reference parser and the golden test
-> vectors) is complete. Step 2 (the HDL parser) is next.
+> vectors) is complete. Step 2 (the SystemVerilog parser) is in progress: the Verilator +
+> cocotb toolchain is set up, and the parser RTL is not written yet.
 
 ## Roadmap
 
 | # | Step | Status |
 |---|------|--------|
 | 1 | C++ ITCH 5.0 parser for Add Order (A), Order Executed (E), Order Cancel (X) and Order Delete (D); golden test vectors for one symbol | ✅ Done |
-| 2 | HDL parser in SystemVerilog: 8-bit data + valid byte stream in, decoded fields + valid pulse out, simulated with Verilator | ⏳ Next |
+| 2 | HDL parser in SystemVerilog: 8-bit data + valid byte stream in, decoded fields + valid pulse out, simulated with Verilator | ⏳ In progress |
 | 3 | cocotb testbench streaming the real messages and comparing them bit-exactly against the C++ golden output | Planned |
 | 4 | Documentation: block diagram, test instructions, cycles-per-message figure | Planned |
 | 5 | Port to VHDL (GHDL) with the same ports and the same testbench | Planned |
@@ -50,6 +51,10 @@ On a 100 MB slice of Nasdaq's 30 October 2019 sample file (04:00–06:26):
 | AddressSanitizer + UndefinedBehaviorSanitizer | Clean |
 | Hand-check of one message per type against a hex dump | Matches |
 
+The golden vectors below were also checked with an independent Python decoder, written by
+the AI during a review and not part of the repository. It matched `TOT.csv` on all 119,513
+messages and all 12 fields.
+
 ### Golden test vectors
 These are for the symbol **TOT** (Stock Locate 7876, confirmed from its Stock Directory
 message). They are filtered by locate code, because E, X and D messages don't carry the
@@ -66,6 +71,12 @@ are rare.
 Round trip: feeding `TOT.bin` back into the parser gives 119,513 messages parsed and
 0 skipped.
 
+Known coverage gaps, to be closed in step 3:
+- `TOT.bin` contains only A/E/X/D messages, so skipping other message types is never
+  tested. Planned: add a slice of the original file with all message types.
+- High bits are never exercised: the largest order reference uses 22 of its 64 bits and
+  the largest match number 15 of 64. Planned: add random messages that use every bit.
+
 ## Build and run
 
 ```bash
@@ -76,12 +87,25 @@ g++ -std=c++20 -O2 -Wall -Wextra -o build/itch_parser CParser/parser.cpp CParser
 The raw Nasdaq data (`data/`) is not in the repository because of its size. The test
 vectors in `files/` are committed, so the HDL steps can be reproduced without it.
 
+### Python environment
+
+The HDL testbenches use cocotb. After cloning, create the environment once from the repo
+root:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
 ## Repository layout
 
 ```
-CParser/   C++ reference parser (itch.hpp: offsets, struct and helpers; itch.cpp: decode; parser.cpp: main)
-files/     Golden test vectors for TOT
-docs/      Nasdaq TotalView-ITCH 5.0 specification
+CParser/          C++ reference parser (itch.hpp: offsets, struct and helpers; itch.cpp: decode; parser.cpp: main)
+files/            Golden test vectors for TOT
+docs/             Nasdaq TotalView-ITCH 5.0 specification
+hdl/              SystemVerilog parser (rtl/) and cocotb testbench (tb/), in progress
+requirements.txt  Python packages for the cocotb testbench
 ```
 
 ## AI usage
@@ -102,6 +126,10 @@ I use an AI assistant (Claude Code) as a **mentor and reviewer, not as a code ge
 - **Writes small boilerplate and documentation** when I ask: for example, converting the
   constants in `itch.hpp` from field lengths to field offsets (checked against the
   spec's tables), and drafting this README.
+- **Helped set up the HDL toolchain** (Verilator and cocotb), wrote the cocotb Makefile
+  boilerplate and a SystemVerilog cheatsheet with example snippets, and proposed the
+  specification of the first block (`byte_counter`). All committed RTL is still written
+  by me.
 
 **What I do**
 - I write all of the parsing logic (`decode`, the read loop, the filtering and the
