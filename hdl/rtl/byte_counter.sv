@@ -24,7 +24,7 @@ module byte_counter #(
                     byte_idx_int <= byte_idx_int + 1;
             end
         end else begin
-            byte_idx_int <= byte_idx_int;
+            byte_idx_int <= byte_idx_int; // Only for readability
         end 
     end
 
@@ -32,3 +32,5 @@ module byte_counter #(
     assign byte_idx = byte_idx_int;
     
 endmodule
+
+`default_nettype wire
