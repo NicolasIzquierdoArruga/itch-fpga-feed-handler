@@ -37,5 +37,9 @@ async def table(dut):
         dut.in_valid.value = v
         dut.in_last.value = l
 
+    await FallingEdge(dut.clk)
+    got = dut.byte_idx.value.to_unsigned()
+    assert got == 2, f"cycle 7: byte_idx={got}, expected 2"
+
 
     
